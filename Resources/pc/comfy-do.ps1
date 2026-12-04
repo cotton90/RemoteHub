@@ -69,8 +69,8 @@ try {
     # Ask the window to close, from the signed-in user's session (never a forced kill).
     $a = New-ScheduledTaskAction -Execute 'taskkill.exe' -Argument ('/im "' + [IO.Path]::GetFileName($exe) + '"')
     $p = New-ScheduledTaskPrincipal -UserId "$env:COMPUTERNAME\$env:USERNAME" -LogonType Interactive
-    Register-ScheduledTask -TaskName 'RemoteHubLaunch' -Action $a -Principal $p -Force | Out-Null
-    Start-ScheduledTask -TaskName 'RemoteHubLaunch'
+    Register-ScheduledTask -TaskName 'RemoteHubComfy' -Action $a -Principal $p -Force | Out-Null
+    Start-ScheduledTask -TaskName 'RemoteHubComfy'
     for ($i = 0; $i -lt 25 -and (Running); $i++) { Start-Sleep -Seconds 1 }
     if (Running) { 'ERR comfybox did not close'; exit 5 }
     'OK quit'; exit 0
@@ -80,8 +80,8 @@ try {
     # Start ComfyBox in the signed-in user's session, then wait until it answers.
     $a = New-ScheduledTaskAction -Execute 'explorer.exe' -Argument ('"' + $exe + '"')
     $p = New-ScheduledTaskPrincipal -UserId "$env:COMPUTERNAME\$env:USERNAME" -LogonType Interactive
-    Register-ScheduledTask -TaskName 'RemoteHubLaunch' -Action $a -Principal $p -Force | Out-Null
-    Start-ScheduledTask -TaskName 'RemoteHubLaunch'
+    Register-ScheduledTask -TaskName 'RemoteHubComfy' -Action $a -Principal $p -Force | Out-Null
+    Start-ScheduledTask -TaskName 'RemoteHubComfy'
     $ready = $false
     for ($i = 0; $i -lt 20 -and -not $ready; $i++) { Start-Sleep -Seconds 1; if (Ask @{ action = 'status' } 2) { $ready = $true } }
     if (-not $ready) { 'ERR comfybox did not answer'; exit 3 }

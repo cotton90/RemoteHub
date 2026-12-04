@@ -11,7 +11,7 @@ cp Resources/pc-*.png Resources/deco-*.png Resources/glyph-*.png Resources/comfy
 cp Resources/AppIcon.icns "$APP/Contents/Resources/"   # Dock 아이콘 (AppIcon.png에서 만든 것)
 swiftc -O -parse-as-library -swift-version 5 \
   -target "$(uname -m)-apple-macos14.0" \
-  Sources/*.swift -o "$APP/Contents/MacOS/RemoteHub"
+  $(find Sources -name "*.swift") -o "$APP/Contents/MacOS/RemoteHub"
 # 서명 요건을 번들 ID로 고정해 두면, 다시 빌드해도 손쉬운 사용 권한이 유지된다.
 codesign --force -s - -r='designated => identifier "local.remotehub"' "$APP"
 echo "빌드 완료: $APP"

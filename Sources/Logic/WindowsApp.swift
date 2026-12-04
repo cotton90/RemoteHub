@@ -296,4 +296,25 @@ enum WindowsApp {
         setPosition(session, target.origin)
         setSize(session, target.size)
     }
+
+    enum MoveResult { case moved, fullScreen, noWindow, refused }
+
+    /// 이미 떠 있는 PC 화면 창을 target 자리로 옮기고 앞으로 가져온다. ("이 화면으로 가져오기")
+    static func moveDesktop(of name: String, to target: CGRect) -> MoveResult {
+        guard AXIsProcessTrusted(), let session = sessionWindow(named: name), showsDesktop(session) else { return .noWindow }
+        if bool(session, kAXMinimizedAttribute) { setMinimized(session, false) }
+        bringForward(session)
+        guard !bool(session, "AXFullScreen") else { return .fullScreen }
+        setPosition(session, target.origin)
+        setSize(session, target.size)
+        // 실제로 옮겨졌는지 확인한다 (창이 요청을 무시할 수 있다).
+        guard let now = frame(session), abs(now.minX - target.minX) < 40, abs(now.minY - target.minY) < 40 else { return .refused }
+        return .moved
+    }
+
+    /// PC 화면 창의 지금 크기 (전체 화면이어도 돌려준다). 창이 없으면 nil
+    static func sessionSize(of name: String) -> CGSize? {
+        guard AXIsProcessTrusted(), let session = sessionWindow(named: name) else { return nil }
+        return frame(session)?.size
+    }
 }

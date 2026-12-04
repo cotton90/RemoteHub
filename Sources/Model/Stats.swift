@@ -5,16 +5,13 @@ struct PCStats: Equatable {
     var cpu: Int            // CPU 사용률 %
     var ramUsedMB: Int
     var ramTotalMB: Int
-    var gpu: Int?           // 그래픽카드 사용률 %
-    var gpuTemp: Int?       // 그래픽카드 온도 °C
-    var gpuFan: Int?        // 그래픽카드 팬 %
-    var gpuWatts: Double?
     var bootedAt: Date?     // PC가 마지막으로 켜진 시각
     var at = Date()
 
     var ramPercent: Int { ramTotalMB > 0 ? Int((Double(ramUsedMB) / Double(ramTotalMB) * 100).rounded()) : 0 }
 
-    /// `STAT|cpu|ramUsed|ramTotal|gpu,temp,fan,watts|bootEpoch` 한 줄을 읽는다. 형식이 다르면 nil
+    /// `STAT|cpu|ramUsed|ramTotal||bootEpoch` 한 줄을 읽는다. 형식이 다르면 nil
+    /// (다섯째 칸은 예전에 그래픽카드 값이 있던 자리다. 지금은 비어 있다.)
     init?(line: String) {
         let parts = line.trimmed.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
         guard parts.count >= 4, parts[0] == "STAT",
@@ -22,18 +19,29 @@ struct PCStats: Equatable {
         self.cpu = cpu
         self.ramUsedMB = used
         self.ramTotalMB = total
-        if parts.count >= 5 {
-            let g = parts[4].split(separator: ",", omittingEmptySubsequences: false).map(String.init)
-            if g.count >= 4 {
-                gpu = Int(g[0])
-                gpuTemp = Int(g[1])
-                gpuFan = Int(g[2])
-                gpuWatts = Double(g[3])
-            }
-        }
         if parts.count >= 6, let epoch = TimeInterval(parts[5]), epoch > 0 {
             bootedAt = Date(timeIntervalSince1970: epoch)
         }
+    }
+}
+
+/// 그래픽카드를 한 번 측정한 값.
+/// 그래픽카드는 물어보는 것만으로 잠에서 깨어 팬이 돌기 때문에, 계속 받지 않고 "측정"을 누를 때만 읽는다.
+struct GPUSample: Equatable {
+    var usage: Int          // 사용률 %
+    var temperature: Int    // 온도 °C
+    var fan: Int?           // 팬 %
+    var watts: Double?
+    var at = Date()
+
+    /// nvidia-smi가 낸 `사용률, 온도, 팬, 전력` 한 줄을 읽는다. 형식이 다르면 nil
+    init?(line: String) {
+        let g = line.split(separator: ",", omittingEmptySubsequences: false).map { String($0).trimmed }
+        guard g.count >= 4, let usage = Int(g[0]), let temperature = Int(g[1]) else { return nil }
+        self.usage = usage
+        self.temperature = temperature
+        fan = Int(g[2])
+        watts = Double(g[3])
     }
 }
 

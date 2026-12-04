@@ -38,7 +38,14 @@ func runProcess(_ executable: String, _ arguments: [String],
                 inputPipe.fileHandleForWriting.write(input)
                 try? inputPipe.fileHandleForWriting.close()
             }
-            let killer = DispatchWorkItem { if proc.isRunning { proc.terminate() } }
+            // 제한 시간이 지나면 끝내 달라고 하고, 2초 뒤에도 살아 있으면 강제로 끝낸다.
+            let killer = DispatchWorkItem {
+                guard proc.isRunning else { return }
+                proc.terminate()
+                DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 2) {
+                    if proc.isRunning { kill(proc.processIdentifier, SIGKILL) }
+                }
+            }
             DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + timeout, execute: killer)
             let data = pipe.fileHandleForReading.readDataToEndOfFile()
             proc.waitUntilExit()
