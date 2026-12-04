@@ -23,8 +23,8 @@ struct PCPanel: View {
                 LazyVGrid(columns: [GridItem(.fixed(54), spacing: 10), GridItem(.fixed(54))], spacing: 10) {
                     SquareTile(symbol: connected ? "macwindow.on.rectangle" : "macwindow.and.cursorarrow",
                                text: nil, style: .primary, dimmed: reach == .offline,
-                               help: connected ? "PC 화면 보기" : online ? "원격 접속" : "PC가 꺼져 있습니다 · 누르면 켜고 접속할지 묻습니다") {
-                        if online { store.connect(device) } else { store.askWakeConnect(device) }
+                               help: connected ? "PC 화면을 이 모니터로 가져오기" : online ? "원격 접속" : "PC가 꺼져 있습니다 · 누르면 켜고 접속할지 묻습니다") {
+                        if connected { store.bringSessionHere() } else if online { store.connect(device) } else { store.askWakeConnect(device) }
                     }
                     .disabled(progress != nil || reach == .unknown)
                     if connected {
@@ -194,37 +194,8 @@ struct PCPanel: View {
 
             Divider()
 
-            HStack(spacing: 6) {
-                ForEach(PCAction.allCases) { action in
-                    if action.needsConfirm {
-                        // 재시작·종료는 실수로 눌리지 않게 길게 눌러야 실행된다.
-                        HoldTile(title: action.label, icon: action.icon, tint: action.tint) {
-                            store.run(action, on: device)
-                        } onShortPress: {
-                            store.showHint("길게 누르면 \(action.label)합니다")
-                        }
-                    } else {
-                        Tile(title: action.label, icon: action.icon, tint: action.tint) { store.run(action, on: device) }
-                    }
-                    if action == .sleep {
-                        Tile(title: store.sleepAt.map { $0.formatted(date: .omitted, time: .shortened) + "에 절전" } ?? "예약 절전",
-                             icon: store.sleepAt == nil ? "timer" : "clock.badge.checkmark",
-                             caption: store.sleepAt.map { $0.formatted(date: .omitted, time: .shortened) }, tint: .teal) {
-                            store.sleepMenuOpen.toggle()
-                        }
-                        .popover(isPresented: $store.sleepMenuOpen, arrowEdge: .top) {
-                            SleepMenu(device: device)
-                        }
-                    }
-                }
-                // 상태를 모르면 잠겼다고 단정하지 않고 잠금 버튼을 쓸 수 있게 둔다.
-                Tile(title: store.lockingPC ? "잠그는 중…" : store.screenLocked == true ? "PC 화면 잠김" : "PC 화면 잠그기",
-                     icon: "lock.fill", glyph: TileArt.lockGlyph, tint: Color(red: 0.85, green: 0.62, blue: 0.18)) {
-                    store.lockPC()
-                }
-                .disabled(store.screenLocked == true || store.lockingPC)
-            }
-            .disabled(!online || progress != nil)
+            ActionTiles(device: device)
+                .disabled(!online || progress != nil)
         }
         .padding(.horizontal, 24)
         .padding(.top, 30)

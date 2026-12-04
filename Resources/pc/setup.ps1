@@ -42,6 +42,7 @@ Disable-NetFirewallRule -Name 'RemoteDesktop-UserMode-In-TCP','RemoteDesktop-Use
 # 4) 모니터 끄기 작업과 모니터 지킴이
 #    - 모니터 끄기 작업: 원격 센터가 필요할 때(켜진 직후, 원격 접속 직후, "모니터 끄기" 버튼) 실행해서 PC 모니터를 한 번 끈다.
 #    - 모니터 지킴이: 원격 접속 중에만 돈다. 무언가가 PC 모니터를 다시 켜면 다시 끈다.
+#      원격 접속이 시작되면 본체 불빛도 끈다(lights.ps1).
 #    PC가 켜질 때 저절로 모니터를 끄는 일은 없다.
 $dir = "$env:ProgramData\RemoteHub"
 New-Item -ItemType Directory -Force -Path $dir | Out-Null
@@ -58,6 +59,9 @@ __MONITOR_OFF_RUN_PS1__
 @'
 __GUARD_PS1__
 '@ | Set-Content -Path "$dir\guard.ps1" -Encoding ascii
+@'
+__LIGHTS_PS1__
+'@ | Set-Content -Path "$dir\lights.ps1" -Encoding ascii
 $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -RunLevel Highest
 # 모니터 끄기 작업: 자동으로 실행되는 조건(트리거)은 없다. 원격 센터가 실행할 때만 돈다.
 $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$dir\monitor-off-run.ps1`""
@@ -75,6 +79,14 @@ Register-ScheduledTask -TaskName 'RemoteHubGuard' -Action $guardAction -Trigger 
 $check = "Start-Sleep -Seconds 3; if ((qwinsta 2>`$null) -match 'rdp-tcp#') { if (-not (Get-CimInstance Win32_Process -Filter `"Name='powershell.exe'`" | Where-Object { `$_.CommandLine -match 'guard\.ps1' })) { Start-ScheduledTask -TaskName 'RemoteHubGuard' } }"
 $logonAction = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ("-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -Command `"" + $check + "`"")
 Register-ScheduledTask -TaskName 'RemoteHubGuardLogon' -Action $logonAction -Trigger (New-ScheduledTaskTrigger -AtLogOn) -Principal $principal -Settings (New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries) -Force | Out-Null
+# 본체 불빛: 원격 센터로 켜거나, 원격 접속하거나, 화면을 잠그면 꺼지고, PC 앞에서 직접 로그인하거나 잠금을 풀면 다시 켜진다.
+# 로그인·잠금·잠금 해제 때마다 lights.ps1이 "지금" 상태를 보고 맞춘다 (일이 겹쳐도 마지막 상태가 맞게 남는다).
+'RemoteHubLightsOn','RemoteHubLightsOff' | ForEach-Object { Unregister-ScheduledTask -TaskName $_ -Confirm:$false -ErrorAction SilentlyContinue }
+$lightsAction = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$dir\lights.ps1`" settle"
+$onLock = New-CimInstance -CimClass $cls -Property @{StateChange = 7} -ClientOnly
+$onUnlock = New-CimInstance -CimClass $cls -Property @{StateChange = 8} -ClientOnly
+$lightsSettings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 2) -MultipleInstances Parallel
+Register-ScheduledTask -TaskName 'RemoteHubLights' -Action $lightsAction -Trigger @((New-ScheduledTaskTrigger -AtLogOn), $onLock, $onUnlock) -Principal $principal -Settings $lightsSettings -Force | Out-Null
 
 # 5) 잠금 화면에서는 5초 뒤 모니터 끄기 (원격 접속이 없을 때도 잠금 화면이 켜져 있지 않게)
 powercfg /setacvalueindex SCHEME_CURRENT 7516b95f-f776-4464-8c53-06167f40cc99 8ec4b3a5-6868-48c2-be75-4f3044be88a7 5

@@ -108,7 +108,8 @@ extension Store {
                     misses[d.id] = 0
                     status[d.id] = .online
                     busy[d.id] = nil
-                    Task { await monitorOffQuietly(d) }   // 켜진 것이 확인되면 바로 PC 모니터를 끈다
+                    // 켜진 것이 확인되면 바로 PC 모니터와 본체 불빛을 끈다
+                    Task { await monitorOffQuietly(d); await lightsOffQuietly(d) }
                     if thenConnect { connect(d) } else { show("\(d.title)이(가) 켜졌습니다") }
                     return
                 }

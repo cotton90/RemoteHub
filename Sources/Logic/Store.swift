@@ -85,6 +85,9 @@ final class Store: ObservableObject {
     /// 그래픽카드는 "측정"을 눌렀을 때만 읽는다 (읽는 것만으로 팬이 돈다).
     @Published var gpuSample: GPUSample?
     @Published var gpuMeasuring = false
+    /// 본체 불빛이 꺼져 있는지. PC가 알려 주는 값을 따른다 (Store+PCStatus)
+    @Published var lightsDark = false
+    @Published var lightsBusy = false
     @Published var diagnosisOpen = false
     @Published var logOpen = false
     /// 메인 창이 보이는지. 닫혀 있으면 PC 상태를 받아 오지 않는다.
@@ -116,6 +119,8 @@ final class Store: ObservableObject {
     /// PC 앞의 화면이 잠겨 있는지. 아직 모르면 nil
     @Published var screenLocked: Bool?
     @Published var lockingPC = false
+    /// PC의 모니터가 꺼져 있는지. 아직 모르면 nil
+    @Published var monitorOff: Bool?
     /// "PC 화면이 열려 있습니다. 잠글까요?"를 띄우고 있는지
     @Published var screenWarning = false
 
@@ -147,6 +152,11 @@ final class Store: ObservableObject {
     }
     var lastActivity = Date()
     var activityMonitor: Any?
+
+    /// PC 상태(잠김·불빛·모니터)를 받는 연결. Store+PCStatus 참고
+    var pcStatusStream: LineStream?
+    var pcStatusGeneration = 0
+    var pcStatusRetryAfter = Date.distantPast
 
     // MARK: ComfyBox
 
@@ -281,7 +291,7 @@ final class Store: ObservableObject {
             if connect != nil || !isOnline { latencyMs[d.id] = connect }
             // 연결 경로는 상태 패널을 펼쳤을 때만, 15초에 한 번 확인한다.
             if isOnline, showStats, refreshCount % 3 == 0 { route = await tailscaleRoute(to: d.host) }
-            if !isOnline { route = nil }
+            if !isOnline { route = nil; lightsDark = false }
             // PC가 안 보일 때는 이 Mac의 Tailscale이 꺼져 있어서인지 확인한다.
             if isOnline { tailscaleOff = false } else if let running = await tailscaleIsRunning() { tailscaleOff = !running }
             // 예약 절전: 시각이 지났으면 지운다. PC가 안 보인다고 지우지는 않는다
@@ -310,6 +320,7 @@ final class Store: ObservableObject {
         if refreshCount % 12 == 0 { await checkNewDevices() }
         refreshCount += 1
         syncStats()
+        syncPCStatus()
         syncComfy()
     }
 
@@ -371,6 +382,8 @@ final class Store: ObservableObject {
     func closeStreams() {
         comfyStream?.stop()
         comfyStream = nil
+        pcStatusStream?.stop()
+        pcStatusStream = nil
         statsStream?.stop()
         statsStream = nil
     }

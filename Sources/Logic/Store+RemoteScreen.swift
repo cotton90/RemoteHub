@@ -61,7 +61,7 @@ extension Store {
         UserDefaults.standard.set(savedFrames, forKey: "sessionFrames")
     }
 
-    /// PC 화면 창을 원격 센터 창이 있는 모니터로 가져온다 (패널의 "이 화면으로" 버튼).
+    /// PC 화면 창을 원격 센터 창이 있는 모니터로 가져온다 (접속 중에 원격 접속 타일을 누르면).
     /// 모니터를 뽑은 뒤 창이 안 보이는 곳에 남았을 때 쓴다.
     func bringSessionHere() {
         guard let d = devices.first, let area = Displays.areaOfAppWindow,

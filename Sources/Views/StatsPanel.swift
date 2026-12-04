@@ -8,7 +8,6 @@ struct StatsPanel: View {
     var body: some View {
         let device = store.devices.first
         let online = device.map { store.status[$0.id] == .online } ?? false
-        let connected = device.map { store.connected[$0.id] == true } ?? false
         let stats = online ? device.flatMap { store.stats[$0.id] }.flatMap { Date().timeIntervalSince($0.at) < 12 ? $0 : nil } : nil
 
         VStack(alignment: .leading, spacing: 11) {
@@ -35,7 +34,7 @@ struct StatsPanel: View {
             }
             if online { graphicsCard }
             Spacer(minLength: 0)
-            tools(device: device, connected: connected)
+            tools(device: device)
         }
         .padding(18)
         .padding(.top, 16)
@@ -69,7 +68,7 @@ struct StatsPanel: View {
         }
     }
 
-    private func tools(device: Device?, connected: Bool) -> some View {
+    private func tools(device: Device?) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Divider().padding(.bottom, 4)
             toolButton("연결 진단", symbol: "stethoscope", help: "안 될 때 어디가 문제인지 차례로 확인합니다") {
@@ -85,11 +84,6 @@ struct StatsPanel: View {
             .popover(isPresented: $store.logOpen, arrowEdge: .leading) {
                 ActivityLogView()
             }
-            toolButton("이 화면으로 가져오기", symbol: "rectangle.inset.filled.and.cursorarrow",
-                       help: connected ? "원격 화면 창을 지금 이 모니터로 가져옵니다" : "원격 접속 중일 때 쓸 수 있습니다") {
-                store.bringSessionHere()
-            }
-            .disabled(!connected)
         }
     }
 

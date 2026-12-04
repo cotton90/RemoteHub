@@ -20,8 +20,6 @@ extension Store {
                 stream?.stop()
                 comfy = nil
                 comfyBox = nil
-                screenLocked = nil
-                screenWarning = false
                 comfySeenFinished = nil
                 comfyRetryAfter = .distantPast
             }
@@ -35,17 +33,6 @@ extension Store {
         comfyStream = LineStream(
             arguments: arguments, input: Data(script.utf8),
             onLine: { [weak self] line in
-                if line.hasPrefix("SCREEN|") {
-                    let locked = line.trimmed == "SCREEN|1"
-                    Task { @MainActor in
-                        guard let self, self.comfyGeneration == generation else { return }
-                        // 잠겨 있다가(또는 모르다가) 열린 것을 알게 된 순간 한 번 묻는다. 다시 잠기면 질문도 거둔다.
-                        if !locked, self.screenLocked != false { self.screenWarning = true }
-                        if locked { self.screenWarning = false }
-                        self.screenLocked = locked
-                    }
-                    return
-                }
                 if let box = ComfyBoxState(line: line) {
                     Task { @MainActor in
                         guard let self, self.comfyGeneration == generation else { return }
@@ -65,8 +52,6 @@ extension Store {
                     self.comfyStream = nil
                     self.comfy = nil
                     self.comfyBox = nil
-                    self.screenLocked = nil
-                    self.screenWarning = false
                     self.comfyRetryAfter = Date().addingTimeInterval(30)
                 }
             })

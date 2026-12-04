@@ -2,6 +2,7 @@
 # It only works while a remote session is connected: if something turns the physical monitors back on,
 # it switches them off again. It never runs at startup and does nothing when nobody is connected remotely.
 # The first "off" after connecting is RemoteHub's job (5 s after the desktop appears); the guard waits for it.
+# It also turns the case lighting off when a remote session starts (lights.ps1); signing in at the PC turns it back on.
 $dir = "$env:ProgramData\RemoteHub"
 $log = "$dir\guard.log"
 function Note($s) { try { Add-Content $log ("{0:MM-dd HH:mm:ss} {1}" -f (Get-Date), $s) } catch { } }
@@ -54,6 +55,7 @@ public static class RHGuard {
   function Send-Off { [RHGuard]::Launch($cmd, 'winsta0\winlogon') }
   # A connected RDP session shows up in qwinsta as rdp-tcp#N; a disconnected one loses that name.
   function Test-Remote { [bool]((qwinsta 2>$null) -match 'rdp-tcp#') }
+  function Set-Lights($state) { try { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$dir\lights.ps1" $state | Out-Null } catch { Note ('lights ' + $state + ': ' + $_) } }
 
   $created = $false
   $mutex = New-Object System.Threading.Mutex($true, 'Global\RemoteHubGuard', [ref]$created)
@@ -68,9 +70,11 @@ public static class RHGuard {
     # The connection may not be listed yet. Nobody connected remotely: nothing to guard.
     for ($i = 0; $i -lt 20 -and -not (Test-Remote); $i++) { Start-Sleep -Seconds 1 }
     if (-not (Test-Remote)) { exit }
+    Set-Lights off
     # Leave the first "off" to RemoteHub: wait until the display has gone off once.
     # If that never comes (connected from another device), start guarding after 30 s anyway.
     for ($i = 0; $i -lt 30 -and [RHGuard]::Display -ne 0; $i++) { Start-Sleep -Seconds 1 }
+    if (-not (Test-Remote)) { exit }
     Note 'guard: remote session connected, watching the display'
     $sent = 0; $lastSend = [DateTime]::MinValue; $quick = 0; $wait = 3; $tick = 0
     while ($true) {

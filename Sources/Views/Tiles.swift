@@ -102,7 +102,13 @@ struct SquareTile: View {
 @MainActor
 enum TileArt {
     static let comfyLogo: NSImage? = Bundle.main.url(forResource: "comfybox", withExtension: "png").flatMap { NSImage(contentsOf: $0) }
-    static let lockGlyph: NSImage? = Bundle.main.url(forResource: "glyph-lock", withExtension: "png").flatMap { NSImage(contentsOf: $0) }
+    static let lockGlyph = glyph("glyph-lock")
+    static let lightsOnGlyph = glyph("glyph-lights-on")
+    static let lightsOffGlyph = glyph("glyph-lights-off")
+
+    private static func glyph(_ name: String) -> NSImage? {
+        Bundle.main.url(forResource: name, withExtension: "png").flatMap { NSImage(contentsOf: $0) }
+    }
     static let ornament: NSImage? = Bundle.main.url(forResource: "deco-wave", withExtension: "png").flatMap { NSImage(contentsOf: $0) }
 }
 

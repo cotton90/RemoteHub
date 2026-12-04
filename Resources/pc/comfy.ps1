@@ -9,8 +9,6 @@ $ProgressPreference = 'SilentlyContinue'
 # (see comfy-do.ps1), and what it says is passed on when it differs from the last time:
 #   BOX|0 not running, 1 answered, 2 running but silent|comfyui state|flows|plan until|plan mode|percent|done|when done (empty, sleep or shutdown)
 #   flows: id,name,average seconds,live 0/1,wanted,queued,asked,got,running 0/1;...
-# And whenever it changes, whether the screen in front of this PC is locked:
-#   SCREEN|1 locked (the sign-in or lock screen is showing there), 0 the desktop is showing there
 # Stop when the SSH connection that started this script goes away. (Writing to a closed connection does
 # not raise an error here, so watch the processes above us instead: cmd.exe and the sshd session.)
 $ancestors = @(); $p = $PID
@@ -40,19 +38,6 @@ $log = Join-Path $save 'generate-log.jsonl'
 $url = 'http://127.0.0.1:8188'
 try { $u = (Get-Content (Join-Path $save 'settings.json') -Raw -Encoding UTF8 | ConvertFrom-Json).url; if ($u) { $url = $u.TrimEnd('/') } } catch { }
 function Now { [int64]([DateTime]::UtcNow - [datetime]'1970-01-01').TotalSeconds }
-# Is the screen in front of this PC locked? The desktop shows there only when the signed-in session is the
-# one attached to the physical screen and Windows' lock screen (LogonUI) is not up in it. During a remote
-# desktop connection, and after one ends, the physical screen is on the sign-in screen: locked.
-try { Add-Type -Namespace RemoteHub -Name Wts -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint WTSGetActiveConsoleSessionId();' } catch { }
-function Screen-Locked {
-  try {
-    $console = [int][RemoteHub.Wts]::WTSGetActiveConsoleSessionId()
-    $desktops = @(Get-Process explorer -ErrorAction SilentlyContinue | ForEach-Object { $_.SessionId })
-    if ($desktops -notcontains $console) { return 1 }
-    if (Get-Process LogonUI -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $console }) { return 1 }
-    return 0
-  } catch { return -1 }
-}
 function Box-Running { [bool](Get-Process -Name ([IO.Path]::GetFileNameWithoutExtension($exe)) -ErrorAction SilentlyContinue) }
 # ComfyBox's own state ($null when it does not answer within two seconds).
 function Ask-State {
@@ -77,7 +62,7 @@ function Ask-State {
   return $null
 }
 $lastLen = -1; $lastTime = 0; $lastSec = 0; $avg = 0; $started = 0; $wasRunning = 0
-$made = 0; $madeKey = ''; $screen = -2
+$made = 0; $madeKey = ''
 $lastJob = ''; $historySeen = $false; $boxLine = ''; $boxAt = 0; $tick = 0; $queueKey = ''
 while (Test-Connected) {
   $up = 0; $run = 0; $pend = 0
@@ -149,8 +134,6 @@ while (Test-Connected) {
       $boxLine = $line; $boxAt = Now
       [Console]::Out.WriteLine($line)
     }
-    $now = Screen-Locked
-    if ($now -ne $screen) { $screen = $now; if ($now -ge 0) { [Console]::Out.WriteLine("SCREEN|$now") } }
     [Console]::Out.Flush()
   } catch { break }   # the connection is gone: stop
   Start-Sleep -Seconds 2
