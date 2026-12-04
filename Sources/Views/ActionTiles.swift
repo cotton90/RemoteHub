@@ -45,12 +45,13 @@ struct ActionTiles: View {
         .disabled(store.monitorOff == true)
     }
 
-    /// 지금 불빛이 켜져 있으면 "끄기" 그림을, 꺼져 있으면 "켜기" 그림을 보여 준다.
+    /// 그림은 지금 상태를 보여 준다 (켜져 있으면 빛나는 전구). 마우스를 올리면 누른 뒤의 모습으로 바뀐다.
     private var lightsTile: some View {
         Tile(title: store.lightsDark ? "본체 불빛 켜기" : "본체 불빛 끄기",
-             icon: store.lightsDark ? "lightbulb.fill" : "lightbulb.slash.fill",
-             glyph: store.lightsDark ? TileArt.lightsOnGlyph : TileArt.lightsOffGlyph,
-             tint: store.lightsDark ? Color(red: 0.93, green: 0.66, blue: 0.14) : Color(red: 0.30, green: 0.33, blue: 0.42)) {
+             icon: store.lightsDark ? "lightbulb.slash.fill" : "lightbulb.fill",
+             glyph: store.lightsDark ? TileArt.lightsOffGlyph : TileArt.lightsOnGlyph,
+             hoverGlyph: store.lightsDark ? TileArt.lightsOnGlyph : TileArt.lightsOffGlyph,
+             tint: store.lightsDark ? Color(red: 0.30, green: 0.33, blue: 0.42) : Color(red: 0.93, green: 0.66, blue: 0.14)) {
             store.setLights(dark: !store.lightsDark)
         }
         .disabled(store.lightsBusy)

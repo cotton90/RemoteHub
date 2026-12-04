@@ -5,6 +5,7 @@ import SwiftUI
 struct LockView: View {
     @EnvironmentObject var store: Store
     @FocusState private var typing: Bool
+    @StateObject private var lockHover = PressState()
 
     var body: some View {
         ZStack {
@@ -15,7 +16,7 @@ struct LockView: View {
                 .blur(radius: 1.5)
             VStack(spacing: 12) {
                 Spacer()
-                Image(systemName: "lock.fill").font(.system(size: 24)).foregroundStyle(.secondary)
+                unlockButton
                 SecureField("비밀번호", text: $store.lockInput)
                     .textFieldStyle(.roundedBorder)
                     .multilineTextAlignment(.center)
@@ -34,6 +35,32 @@ struct LockView: View {
             }
         }
         .frame(width: 410, height: 440)
+    }
+
+    /// 자물쇠를 누르면 (엔터를 친 것처럼) 넣은 비밀번호로 잠금을 푼다.
+    private var unlockButton: some View {
+        Button {
+            store.tryUnlock()
+            typing = true
+        } label: {
+            Group {
+                if let glyph = TileArt.lockGlyph {
+                    Image(nsImage: glyph).renderingMode(.template).resizable().interpolation(.high).scaledToFit()
+                } else {
+                    Image(systemName: "lock.fill").resizable().scaledToFit()
+                }
+            }
+            .frame(width: 22, height: 22)
+            .foregroundStyle(.white)
+            .frame(width: 46, height: 46)
+            .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(Color(red: 0.85, green: 0.62, blue: 0.18)))
+            .scaleEffect(lockHover.hovering ? 1.06 : 1)
+            .animation(.easeOut(duration: 0.15), value: lockHover.hovering)
+        }
+        .buttonStyle(.plain)
+        .onHover { lockHover.hover($0, enabled: true) }
+        .help("잠금 풀기")
+        .accessibilityLabel("잠금 풀기")
     }
 
     // 잠긴 화면에는 작업 이름을 노출하지 않는다.
