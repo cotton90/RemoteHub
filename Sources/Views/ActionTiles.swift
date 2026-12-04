@@ -45,13 +45,16 @@ struct ActionTiles: View {
         .disabled(store.monitorOff == true)
     }
 
-    /// 그림은 지금 상태를 보여 준다 (켜져 있으면 빛나는 전구). 마우스를 올리면 누른 뒤의 모습으로 바뀐다.
+    /// 그림과 색은 지금 상태를 보여 준다 (켜져 있으면 노란 전구, 꺼져 있으면 회색).
+    /// 마우스를 올리면 누른 뒤의 모습으로 바뀐다.
     private var lightsTile: some View {
-        Tile(title: store.lightsDark ? "본체 불빛 켜기" : "본체 불빛 끄기",
+        let lit = Color(red: 0.93, green: 0.66, blue: 0.14), dark = Color(red: 0.30, green: 0.33, blue: 0.42)
+        return Tile(title: store.lightsDark ? "본체 불빛 켜기" : "본체 불빛 끄기",
              icon: store.lightsDark ? "lightbulb.slash.fill" : "lightbulb.fill",
              glyph: store.lightsDark ? TileArt.lightsOffGlyph : TileArt.lightsOnGlyph,
              hoverGlyph: store.lightsDark ? TileArt.lightsOnGlyph : TileArt.lightsOffGlyph,
-             tint: store.lightsDark ? Color(red: 0.30, green: 0.33, blue: 0.42) : Color(red: 0.93, green: 0.66, blue: 0.14)) {
+             hoverTint: store.lightsDark ? lit : dark,
+             tint: store.lightsDark ? dark : lit) {
             store.setLights(dark: !store.lightsDark)
         }
         .disabled(store.lightsBusy)

@@ -117,7 +117,8 @@ private struct TileFace: View {
     let title: String
     let icon: String
     var glyph: NSImage?
-    var hoverGlyph: NSImage?   // 마우스를 올렸을 때 대신 보여 줄 그림 (누르면 될 모습)
+    var hoverGlyph: NSImage?   // 마우스를 올렸을 때 대신 보여 줄 그림과 색 (누르면 될 모습)
+    var hoverTint: Color?
     var caption: String?
     let tint: Color
     let hovering: Bool
@@ -127,6 +128,7 @@ private struct TileFace: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        let tint = hovering ? hoverTint ?? tint : tint
         ZStack {
             Group {
                 if let glyph = hovering ? hoverGlyph ?? glyph : glyph {
@@ -189,6 +191,7 @@ struct Tile: View {
     let icon: String
     var glyph: NSImage?
     var hoverGlyph: NSImage?
+    var hoverTint: Color?
     var caption: String?
     let tint: Color
     let action: () -> Void
@@ -198,7 +201,7 @@ struct Tile: View {
     var body: some View {
         Button(action: action) {
             // 비활성 Button은 이미 흐려지므로 중복으로 너무 흐리게 만들지 않는다.
-            TileFace(title: title, icon: icon, glyph: glyph, hoverGlyph: hoverGlyph, caption: caption, tint: tint, hovering: state.hovering, fill: 0, disabledOpacity: 0.8)
+            TileFace(title: title, icon: icon, glyph: glyph, hoverGlyph: hoverGlyph, hoverTint: hoverTint, caption: caption, tint: tint, hovering: state.hovering, fill: 0, disabledOpacity: 0.8)
                 .animation(.easeOut(duration: 0.18), value: state.hovering)
         }
         .buttonStyle(.plain)
