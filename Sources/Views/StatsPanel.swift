@@ -1,7 +1,7 @@
-// PC 상태 패널과 수치 표시용 작은 뷰를 모았습니다.
+// PC 상태와 NAS 전원 조작을 보여 주는 보조 패널입니다.
 import SwiftUI
 
-/// PC 상태와 연결 진단·최근 기록·창 이동 도구를 보여줍니다.
+/// PC 상태와 연결 진단·최근 기록·NAS 전원을 보여줍니다.
 struct StatsPanel: View {
     @EnvironmentObject var store: Store
 
@@ -35,6 +35,8 @@ struct StatsPanel: View {
             if online { graphicsCard }
             Spacer(minLength: 0)
             tools(device: device)
+            Divider()
+            NASPowerRow()
         }
         .padding(18)
         .padding(.top, 16)

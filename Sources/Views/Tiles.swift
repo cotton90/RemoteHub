@@ -31,6 +31,7 @@ struct SquareTile: View {
     var image: NSImage?
     var progress: Double?
     var glow = false
+    var busy = false
     let help: String
     let action: () -> Void
     @StateObject private var state = PressState()
@@ -41,7 +42,9 @@ struct SquareTile: View {
             ZStack {
                 shape.fill(fill)
                 if glow { GlowRing(shape: shape) }
-                if let image {
+                if busy {
+                    ProgressView().controlSize(.small).tint(foreground)
+                } else if let image {
                     // 앱 아이콘은 자체 여백이 있어 조금 키워 타일 크기에 맞춘다.
                     Image(nsImage: image).resizable().interpolation(.high).scaledToFit()
                         .padding(style == .bare ? 0 : 10)
@@ -105,6 +108,8 @@ enum TileArt {
     static let lockGlyph = glyph("glyph-lock")
     static let lightsOnGlyph = glyph("glyph-lights-on")
     static let lightsOffGlyph = glyph("glyph-lights-off")
+    static let nasOnGlyph = glyph("glyph-nas-on")
+    static let nasOffGlyph = glyph("glyph-nas-off")
 
     private static func glyph(_ name: String) -> NSImage? {
         Bundle.main.url(forResource: name, withExtension: "png").flatMap { NSImage(contentsOf: $0) }
@@ -119,7 +124,7 @@ private struct TileFace: View {
     var glyph: NSImage?
     var hoverGlyph: NSImage?   // 마우스를 올렸을 때 대신 보여 줄 그림과 색 (누르면 될 모습)
     var hoverTint: Color?
-    var caption: String?
+    var caption: String?       // 그림 아래의 작은 글자 (예약 절전 시각에만 쓴다)
     let tint: Color
     let hovering: Bool
     let fill: CGFloat
@@ -201,7 +206,8 @@ struct Tile: View {
     var body: some View {
         Button(action: action) {
             // 비활성 Button은 이미 흐려지므로 중복으로 너무 흐리게 만들지 않는다.
-            TileFace(title: title, icon: icon, glyph: glyph, hoverGlyph: hoverGlyph, hoverTint: hoverTint, caption: caption, tint: tint, hovering: state.hovering, fill: 0, disabledOpacity: 0.8)
+            TileFace(title: title, icon: icon, glyph: glyph, hoverGlyph: hoverGlyph, hoverTint: hoverTint, caption: caption,
+                     tint: tint, hovering: state.hovering && isEnabled, fill: 0, disabledOpacity: 0.8)
                 .animation(.easeOut(duration: 0.18), value: state.hovering)
         }
         .buttonStyle(.plain)

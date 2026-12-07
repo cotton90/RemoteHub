@@ -103,6 +103,16 @@ final class Store: ObservableObject {
 
     /// 이 Mac의 Tailscale이 꺼져 있는지. 꺼져 있으면 PC가 켜져 있어도 "꺼짐"으로 보인다.
     @Published var tailscaleOff = false
+
+    // NAS (동작은 Store+NAS.swift)
+    @Published var nas = NASConfig.load() { didSet { nas.save() } }
+    @Published var nasReach: Reach = .unknown    // NAS가 켜져 있는지
+    @Published var nasBusy: String?              // 켜는 중일 때의 안내 문구
+    @Published var nasQuestion = false           // 모니터 아래의 질문: "NAS를 켤까요?"
+    var nasMisses = 0
+    var nasChecking = false
+    var nasTask: Task<Void, Never>?
+    var nasQuestionTask: Task<Void, Never>?      // NAS 질문만의 타이머 (PC 질문의 타이머와 서로 끄지 않게 따로 둔다)
     /// 새로 들어온, 아직 "확인"을 누르지 않은 기기들
     @Published var newDevices: [TailnetDevice] = []
     /// 확인을 마친 기기의 ID (nil = 아직 한 번도 살펴보지 않았다)
@@ -319,6 +329,8 @@ final class Store: ObservableObject {
         // Tailscale에 새 기기가 들어왔는지는 1분에 한 번 확인한다.
         if refreshCount % 12 == 0 { await checkNewDevices() }
         refreshCount += 1
+        // NAS는 PC 확인을 늦추지 않게 따로, 10초에 한 번 확인한다 (ping 한 번이라 NAS의 디스크는 건드리지 않는다).
+        if refreshCount % 2 == 1 || nasReach == .unknown { Task { await refreshNAS() } }
         syncStats()
         syncPCStatus()
         syncComfy()

@@ -27,6 +27,9 @@ struct FavoriteApp: Identifiable, Codable, Equatable {
         return p.hasPrefix("http://") || p.hasPrefix("https://")
     }
 
+    /// NAS로 가는 바로가기인지 (이름이 NAS인 웹 주소). 이 타일에 NAS의 켜짐 상태를 보여 주고, 꺼져 있으면 켤 수 있다.
+    var isNAS: Bool { isLink && name.trimmed.lowercased() == "nas" }
+
     /// 타일에 적는 글자: 이름의 앞 두 글자
     var initials: String { String(name.trimmed.prefix(2)) }
 }

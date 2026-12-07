@@ -73,6 +73,7 @@ struct DeviceEditor: View {
                 } footer: {
                     footnote(m.note ?? "중계 공유기를 넣으면 그 공유기가 PC에 켜기 신호를 보냅니다. 비워 두면 이 Mac이 있는 네트워크에 직접 보냅니다.")
                 }
+                NASSettingsSection()
                 RecoverySection()
             }
             .formStyle(.grouped)
