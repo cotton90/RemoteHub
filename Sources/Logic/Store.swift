@@ -326,8 +326,8 @@ final class Store: ObservableObject {
             // PC 화면 창의 위치·크기를 기억해 두었다가 다음 연결 때 되살린다.
             if isConnected, !placingWindow, let frame = WindowsApp.desktopFrame(of: d.host) { rememberFrame(frame) }
         }
-        // Tailscale에 새 기기가 들어왔는지는 1분에 한 번 확인한다.
-        if refreshCount % 12 == 0 { await checkNewDevices() }
+        // Tailscale에 새 기기가 들어왔는지는 10초에 한 번 확인한다 (이 Mac의 Tailscale에 묻는 것이라 가볍다).
+        if refreshCount % 2 == 0 { await checkNewDevices() }
         refreshCount += 1
         // NAS는 PC 확인을 늦추지 않게 따로, 10초에 한 번 확인한다 (ping 한 번이라 NAS의 디스크는 건드리지 않는다).
         if refreshCount % 2 == 1 || nasReach == .unknown { Task { await refreshNAS() } }
